@@ -74,7 +74,7 @@ dialog[open]{animation:pop .35s cubic-bezier(.2,1.2,.3,1)}
 <h2 id="hd">Para escribir hoy</h2><div class="g" id="due"></div>
 <h2>Todos los clientes</h2><select id="f" aria-label="Filtrar por etapa"></select> <select id="ft" aria-label="Filtrar por etiqueta"></select><div class="g" id="all" style="margin-top:8px" ></div>
 </div></main><div id="toast" role="status"></div>
-<dialog id="mn" aria-label="Menú"><div class="mh"><h2>Menú</h2><button id="mx" aria-label="Cerrar">✕</button></div><button id="tb" aria-expanded="false">Papelera</button><div id="tl" hidden></div><button id="out" hidden>Salir</button></dialog>
+<dialog id="mn" aria-label="Menú"><div class="mh"><h2>Menú</h2><button id="mx" aria-label="Cerrar">✕</button></div><button id="tb" aria-expanded="false">Papelera</button><div id="tl" hidden></div><button id="ins">Instalar app</button><p id="insm" hidden></p><button id="out" hidden>Salir</button></dialog>
 <style>h1{display:flex;align-items:center;gap:10px;line-height:1.1;white-space:nowrap}
 h1::before{content:"V";display:grid;place-items:center;width:36px;height:36px;flex:none;border-radius:11px;background:linear-gradient(140deg,#5c95ff,#2860ea 60%,#6a4dff);color:#fff;font:600 1.3rem 'Source Serif 4',serif}
 h1>span{display:flex;align-items:baseline;gap:7px}h1 b{font-size:1.75rem;color:#fff}h1 small{font:400 1.75rem 'Source Serif 4',serif;color:#8fb4ff}
@@ -225,4 +225,12 @@ dialog{width:100%;max-height:92dvh}
 .c>div.lk{display:flex;gap:8px;margin:0;padding-top:8px}.c .lk a{flex:1;margin:0;text-align:center}
 #fm>.fa{grid-column:1/-1;display:flex;gap:8px;margin-top:8px}.fa button{flex:1}
 </style><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+<script>
+let aviso=null;const bi=document.getElementById('ins'),bm=document.getElementById('insm');bi.style.cssText='width:100%;text-align:left;margin-bottom:8px';
+const di=t=>{bm.textContent=t;bm.hidden=false};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();aviso=e;bm.hidden=true});
+addEventListener('appinstalled',()=>{aviso=null;di('Instalada. Búscala junto a tus otras apps.')});
+bi.onclick=async()=>{if(!aviso)return di('Chrome no ofrece instalarla ahora. Revisa si ya está entre tus apps; si no, recarga con internet y vuelve a tocar aquí.');aviso.prompt();await aviso.userChoice;aviso=null};
+if(matchMedia('(display-mode: standalone)').matches)bi.hidden=true;
+</script>
 </body></html>
