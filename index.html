@@ -4,6 +4,7 @@
 <title>Mi CRM</title>
 <meta name="claude:search" content="CRM sencillo y oscuro para seguir prospectos y clientes. Muestra a quién escribir hoy, las etapas y los próximos contactos. Funciona en celular y PC con datos de prueba.">
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Color+Emoji&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap');
 :root{color-scheme:dark;--bg:#04060d;--card:#0a0f1c;--line:#1e2740;--tx:#dbe6ff;--mu:#a5b0c9;--ac:#4a80ff;--due:#ffc66d;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
 *{box-sizing:inherit}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 Figtree,system-ui,sans-serif}h1,h2,.c strong{font-family:'Source Serif 4',Georgia,serif;font-weight:600}.c strong{font-size:1.15rem}
@@ -30,23 +31,25 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 dialog{border-radius:22px}dialog::backdrop{background:#0009;backdrop-filter:blur(6px)}
 @media(max-width:600px){dialog{margin:auto auto 0;width:100%;max-width:100%;border-radius:22px 22px 0 0;border-width:1px 0 0}}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
-[hidden]{display:none!important}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tag{font-size:.8rem;padding:2px 10px;border-radius:99px;background:#4a80ff26;color:#a8c3ff}
 #tg{border:0;padding:0;margin:0 0 10px;display:flex;flex-wrap:wrap;gap:6px;color:var(--mu)}#tg legend{margin-bottom:6px}
 #tg label{display:block;margin:0;width:auto}#tg input{position:absolute;opacity:0;width:1px;min-height:0}
 #tg span{display:block;padding:7px 14px;border-radius:99px;background:#141c30}#tg input:checked+span{background:#2860ea;color:#fff}#tg input:focus-visible+span{outline:2px solid var(--ac)}
+.ph{margin-bottom:8px;color:var(--mu)}.ph>div{display:flex;gap:8px}
+.ph select{width:120px;flex:none;font-family:Figtree,'Noto Color Emoji',sans-serif}.ph input{flex:1;min-width:0}.ph select,.ph input{background:var(--bg)}
+.c a{margin-right:6px}
 </style></head><body><main>
-<div class="top"><h1>Mi CRM</h1><div><button id="out" hidden>Salir</button> <button class="p" id="new" hidden>Nuevo cliente</button></div></div>
-<p id="msg" role="status">Cargando… Si este mensaje no desaparece, abre la app desde tu enlace de GitHub y revisa tu conexión.</p>
-<button class="p" id="in" hidden>Entrar con Google</button>
-<div id="app" hidden>
+<div class="top"><h1>Mi CRM</h1><button class="p" id="new">Nuevo cliente</button></div>
+<p>Versión de prueba: no ingreses datos reales. Se guarda solo en este navegador.</p>
 <p id="sum"></p>
 <h2>Para escribir hoy</h2><div class="g" id="due"></div>
 <h2>Todos los clientes</h2><select id="f" aria-label="Filtrar por etapa"></select> <select id="ft" aria-label="Filtrar por etiqueta"></select><div class="g" id="all" style="margin-top:8px" ></div>
-</div></main>
+</main>
 <dialog id="d"><form method="dialog" id="fm">
 <label>Nombre<input name="n" required></label>
-<label>Celular<input name="t" inputmode="tel"></label>
+<div class="ph"><span>Celular</span><div><select name="cc" aria-label="País y código"></select><input name="t" inputmode="tel" aria-label="Número de celular"></div></div>
+<label>Instagram del negocio<input name="ig" placeholder="@negocio" autocapitalize="off"></label>
+<label>Link de Google Maps<input name="mp" inputmode="url" placeholder="Pega el enlace" autocapitalize="off"></label>
 <label>Etapa<select name="e"></select></label>
 <label>Valor estimado (S/)<input name="v" type="number" min="0" step="0.01"></label>
 <label>Próximo contacto<input name="f" type="date"></label>
@@ -55,22 +58,17 @@ dialog{border-radius:22px}dialog::backdrop{background:#0009;backdrop-filter:blur
 <label>Notas<textarea name="o" rows="2"></textarea></label>
 <button class="p">Guardar</button> <button type="button" id="x">Cancelar</button> <button type="button" id="del">Eliminar</button>
 </form></dialog>
-<script type="module">
-import {initializeApp} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
-import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
-import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,setDoc,deleteDoc,onSnapshot} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
+<script>
 const E=['Contactado','Seguimiento 1','Seguimiento 2','En conversación','Reunión agendada','Cotizado','En proyecto','Entregado','Tibio','Frío'];
 const $=i=>document.getElementById(i),iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const plus=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)};
 const months=n=>{const d=new Date(),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return iso(d)};
 const next=e=>({'Contactado':plus(3),'Seguimiento 1':plus(7),'Seguimiento 2':plus(7),'Cotizado':plus(3),'Entregado':plus(30),'Tibio':months(3)}[e]||'');
 const demo=(n,e,v,f)=>({id:n,n,e,v,f,t:'',o:''});
-let L=[],cur=null,ref=null,stop=null;
-const app=initializeApp({apiKey:"AIzaSyCgNMeDcDy8DVL3GuQ_ooedNkNRgbGoZpE",authDomain:"mi-crm-ec736.firebaseapp.com",projectId:"mi-crm-ec736",storageBucket:"mi-crm-ec736.firebasestorage.app",messagingSenderId:"800044917862",appId:"1:800044917862:web:e312412e0923d2652739a7"});
-const auth=getAuth(app),db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
-const fail=e=>{$('msg').textContent='No se pudo completar ('+(e.code||e.message)+'). Envíame una captura.'};
-const save=c=>setDoc(doc(ref,c.id),{...c}).catch(fail);
-const remove=c=>deleteDoc(doc(ref,c.id)).catch(fail);
+let L=null,cur=null;
+try{L=JSON.parse(localStorage.getItem('crm1'))}catch(_){}
+if(!Array.isArray(L))L=[demo('Panadería Ejemplo','Contactado',1200,plus(0)),demo('Estudio Demo','Seguimiento 1',2500,plus(4)),demo('Clínica Prueba','Cotizado',3800,plus(-1)),demo('Tienda Ficticia','Tibio',900,months(3))];
+const save=()=>{try{localStorage.setItem('crm1',JSON.stringify(L))}catch(_){}};
 const el=(t,x,c)=>{const e=document.createElement(t);if(x)e.textContent=x;if(c)e.className=c;return e};
 const fecha=s=>s?s.split('-').reverse().join('/'):'sin fecha';
 const soles=v=>'S/ '+(+v||0).toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -82,22 +80,28 @@ function card(c){
  const ic=el('div','','ic'),ed=el('button','✎'),rm=el('button','✕');
  ed.title='Editar';ed.setAttribute('aria-label','Editar '+c.n);ed.onclick=()=>open(c);
  rm.title='Eliminar';rm.setAttribute('aria-label','Eliminar '+c.n);
- rm.onclick=()=>{if(rm.textContent==='✕'){rm.textContent='¿Eliminar?';return}remove(c)};
+ rm.onclick=()=>{if(rm.textContent==='✕'){rm.textContent='¿Eliminar?';return}L=L.filter(x=>x!==c);save();draw()};
  rm.onblur=()=>rm.textContent='✕';
  ic.append(ed,rm);k.prepend(ic);k.tabIndex=0;
  const btn=(t,fn)=>{const x=el('button',t);x.onclick=fn;b.append(x)};
- const go=e=>{c.e=e;c.f=next(e);save(c);draw()};
+ const go=e=>{c.e=e;c.f=next(e);save();draw()};
  if(E.indexOf(c.e)<2)btn('Ya le escribí',()=>go(E[E.indexOf(c.e)+1]));
  else if(['Cotizado','Entregado','Tibio'].includes(c.e))btn('Ya le escribí',()=>go(c.e));
  if(E.indexOf(c.e)<3||['Tibio','Frío'].includes(c.e))btn('Respondió',()=>{go('En conversación');open(c)});
- let t=c.t.replace(/\D/g,'');if(t.length===9)t='51'+t;
- if(t){const a=el('a','WhatsApp');a.href='https://wa.me/'+t;a.target='_blank';a.rel='noopener';b.append(a)}
+ const num=c.t.replace(/\D/g,''),code=DIAL[c.cc||'PE'];
+ const link=(txt,url)=>{const x=el('a',txt);x.href=url;x.target='_blank';x.rel='noopener';b.append(x)};
+ if(num)link('WhatsApp','https://wa.me/'+(c.t.startsWith('+')||(!c.cc&&num.length>9)?num:code+num));
+ const ig=(c.ig||'').replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i,'').replace(/^@/,'').split(/[/?#]/)[0];
+ if(ig)link('Instagram','https://instagram.com/'+encodeURIComponent(ig));
+ const mp=(c.mp||'').match(/https?:\/\/\S+/i);
+ if(c.mp)link('Maps',mp?mp[0]:'https://'+c.mp);
  k.append(b);return k}
 const BASE=['Landing page','E-commerce','Google Maps','Sistema de reservas','Sistema de fidelización'];
 const allTags=()=>[...new Set([...BASE,...L.flatMap(c=>c.g||[])])];
+const DIAL=Object.fromEntries('PE51 AF93 AL355 DE49 AD376 AO244 AI1264 AG1268 SA966 DZ213 AR54 AM374 AW297 AU61 AT43 AZ994 BS1242 BD880 BB1246 BH973 BE32 BZ501 BJ229 BM1441 BY375 BO591 BA387 BW267 BR55 BN673 BG359 BF226 BI257 BT975 CV238 KH855 CM237 CA1 QA974 TD235 CL56 CN86 CY357 CO57 KM269 CG242 CD243 KP850 KR82 CI225 CR506 HR385 CU53 CW599 DK45 DM1767 EC593 EG20 SV503 AE971 ER291 SK421 SI386 ES34 US1 EE372 SZ268 ET251 PH63 FI358 FJ679 FR33 GA241 GM220 GE995 GH233 GI350 GD1473 GR30 GL299 GP590 GU1671 GT502 GF594 GN224 GQ240 GW245 GY592 HT509 HN504 HK852 HU36 IN91 ID62 IQ964 IR98 IE353 IS354 KY1345 CK682 FO298 MP1670 MH692 SB677 TC1649 VG1284 VI1340 IL972 IT39 JM1876 JP81 JO962 KZ7 KE254 KG996 KI686 XK383 KW965 LA856 LS266 LV371 LB961 LR231 LY218 LI423 LT370 LU352 MO853 MK389 MG261 MY60 MW265 MV960 ML223 MT356 MA212 MQ596 MU230 MR222 MX52 FM691 MD373 MC377 MN976 ME382 MS1664 MZ258 MM95 NA264 NR674 NP977 NI505 NE227 NG234 NU683 NO47 NC687 NZ64 OM968 NL31 PK92 PW680 PS970 PA507 PG675 PY595 PF689 PL48 PT351 PR1787 GB44 CF236 CZ420 DO1809 RE262 RW250 RO40 RU7 WS685 AS1684 KN1869 SM378 PM508 VC1784 SH290 LC1758 ST239 SN221 RS381 SC248 SL232 SG65 SX1721 SY963 SO252 LK94 ZA27 SD249 SS211 SE46 CH41 SR597 TH66 TW886 TZ255 TJ992 TL670 TG228 TK690 TO676 TT1868 TN216 TM993 TR90 TV688 UA380 UG256 UY598 UZ998 VU678 VA39 VE58 VN84 WF681 YE967 DJ253 ZM260 ZW263'.split(' ').map(x=>[x.slice(0,2),x.slice(2)]));
 function draw(){
  const sel=$('ft').value;$('ft').replaceChildren(new Option('Todas las etiquetas',''),...allTags().map(x=>new Option(x)));$('ft').value=allTags().includes(sel)?sel:'';
- L.forEach(c=>{if(c.e==='Seguimiento 2'&&c.f&&c.f<=plus(0)){c.e='Frío';c.f='';save(c)}});
+ L.forEach(c=>{if(c.e==='Seguimiento 2'&&c.f&&c.f<=plus(0)){c.e='Frío';c.f=''}});save();
  const due=L.filter(c=>c.f&&c.f<=plus(0)&&c.e!=='Frío').sort((a,b)=>a.f.localeCompare(b.f));
  const all=L.filter(c=>(!$('f').value||c.e===$('f').value)&&(!$('ft').value||(c.g||[]).includes($('ft').value)));
  $('due').replaceChildren(...(due.length?due.map(card):[el('p','Estás al día.')]));
@@ -106,19 +110,16 @@ function draw(){
  $('sum').textContent='Oportunidades abiertas: '+soles(open_)}
 const F=$('fm').elements;
 function open(c){cur=c;const d=c||{n:'',t:'',e:'Contactado',v:'',f:next('Contactado'),o:''};
- for(const k of ['n','t','e','v','f','o'])F[k].value=d[k];
+ for(const k of ['n','t','e','v','f','o','ig','mp'])F[k].value=d[k]||'';F.cc.value=d.cc||'PE';
  $('tg').replaceChildren($('tg').firstElementChild,...allTags().map(x=>{const l=el('label'),i=el('input');i.type='checkbox';i.value=x;i.checked=(d.g||[]).includes(x);l.append(i,el('span',x));return l}));$('otra').value='';
  $('del').hidden=!c;$('del').textContent='Eliminar';$('d').showModal()}
+const pais=new Intl.DisplayNames(['es'],{type:'region'}),flag=i=>String.fromCodePoint(...[...i].map(l=>127397+l.charCodeAt()));
+const isos=Object.keys(DIAL).sort((a,b)=>a==='PE'?-1:b==='PE'?1:pais.of(a).localeCompare(pais.of(b),'es'));
+isos.forEach(i=>F.cc.add(new Option(flag(i)+' +'+DIAL[i]+'  '+pais.of(i),i)));
 E.forEach(e=>F.e.add(new Option(e)));$('f').add(new Option('Todas las etapas',''));E.forEach(e=>$('f').add(new Option(e)));
 F.e.onchange=()=>F.f.value=next(F.e.value);
-$('fm').onsubmit=()=>{const c=cur||{id:String(Date.now())};for(const k of ['n','t','e','v','f','o'])c[k]=F[k].value;c.g=[...$('tg').querySelectorAll('input:checked')].map(i=>i.value);const extra=$('otra').value.trim();if(extra&&!c.g.includes(extra))c.g.push(extra);save(c)};
+$('fm').onsubmit=()=>{const c=cur||{id:Date.now()};for(const k of ['n','t','e','v','f','o','cc','ig','mp'])c[k]=F[k].value.trim();c.g=[...$('tg').querySelectorAll('input:checked')].map(i=>i.value);const extra=$('otra').value.trim();if(extra&&!c.g.includes(extra))c.g.push(extra);if(!cur)L.push(c);save();draw()};
 $('new').onclick=()=>open(null);$('x').onclick=()=>$('d').close();$('f').onchange=draw;$('ft').onchange=draw;
-$('del').onclick=()=>{if($('del').textContent==='Eliminar'){$('del').textContent='Confirmar eliminación';return}remove(cur);$('d').close()};
-const show=u=>{$('app').hidden=!u;$('in').hidden=!!u;$('out').hidden=!u;$('new').hidden=!u};
-onAuthStateChanged(auth,u=>{if(stop)stop();stop=null;L=[];show(u);$('msg').textContent='';
- if(!u){ref=null;draw();return}
- ref=collection(db,'equipos',u.uid,'clientes');
- stop=onSnapshot(ref,q=>{L=q.docs.map(d=>d.data());draw()},fail)});
-$('in').onclick=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(fail);
-$('out').onclick=()=>signOut(auth).catch(fail);
+$('del').onclick=()=>{if($('del').textContent==='Eliminar'){$('del').textContent='Confirmar eliminación';return}L=L.filter(c=>c!==cur);$('d').close();save();draw()};
+draw();
 </script></body></html>
