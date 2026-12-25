@@ -1,7 +1,11 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Mi CRM</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#04060d">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Vektor CRM</title>
 <meta name="claude:search" content="CRM sencillo y oscuro para seguir prospectos y clientes. Muestra a quién escribir hoy, las etapas y los próximos contactos. Funciona en celular y PC con datos de prueba.">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Noto+Color+Emoji&display=swap');
@@ -87,7 +91,7 @@ h1>span{display:flex;align-items:baseline;gap:7px}h1 b{font-size:1.75rem;color:#
 <fieldset id="tg"><legend>Necesita ayuda con</legend></fieldset>
 <label>Otra etiqueta<input id="otra" maxlength="30"></label>
 <label>Notas<textarea name="o" rows="2"></textarea></label>
-<button class="p">Guardar</button> <button type="button" id="x">Cancelar</button> <button type="button" id="del">Eliminar</button>
+<div class="fa"><button class="p">Guardar</button><button type="button" id="x">Cancelar</button><button type="button" id="del">Eliminar</button></div>
 </form></dialog>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
@@ -140,13 +144,13 @@ function card(c){
  else if(['Cotizado','Entregado','Tibio'].includes(c.e))btn('Ya le escribí',()=>go(c.e));
  if(E.indexOf(c.e)<3||['Tibio','Frío'].includes(c.e))btn('Respondió',()=>{go('En conversación');open(c)});
  const num=c.t.replace(/\D/g,''),code=DIAL[c.cc||'PE'];
- const link=(txt,url)=>{const x=el('a',txt);x.href=url;x.target='_blank';x.rel='noopener';b.append(x)};
+ const lk=el('div','','lk');const link=(txt,url)=>{const x=el('a',txt);x.href=url;x.target='_blank';x.rel='noopener';lk.append(x)};
  if(num)link('WhatsApp','https://wa.me/'+(c.t.startsWith('+')||(!c.cc&&num.length>9)?num:code+num));
  const ig=(c.ig||'').replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i,'').replace(/^@/,'').split(/[/?#]/)[0];
  if(ig)link('Instagram','https://instagram.com/'+encodeURIComponent(ig));
  const mp=(c.mp||'').match(/https?:\/\/\S+/i);
  if(c.mp)link('Maps',mp?mp[0]:'https://'+c.mp);
- k.append(b);return k}
+ b.className='bt';k.append(b);if(lk.children.length)k.append(lk);return k}
 const BASE=['Landing page','E-commerce','Google Maps','Sistema de reservas','Sistema de fidelización'];
 const allTags=()=>[...new Set([...BASE,...L.flatMap(c=>c.g||[])])];
 const DIAL=Object.fromEntries('PE51 AF93 AL355 DE49 AD376 AO244 AI1264 AG1268 SA966 DZ213 AR54 AM374 AW297 AU61 AT43 AZ994 BS1242 BD880 BB1246 BH973 BE32 BZ501 BJ229 BM1441 BY375 BO591 BA387 BW267 BR55 BN673 BG359 BF226 BI257 BT975 CV238 KH855 CM237 CA1 QA974 TD235 CL56 CN86 CY357 CO57 KM269 CG242 CD243 KP850 KR82 CI225 CR506 HR385 CU53 CW599 DK45 DM1767 EC593 EG20 SV503 AE971 ER291 SK421 SI386 ES34 US1 EE372 SZ268 ET251 PH63 FI358 FJ679 FR33 GA241 GM220 GE995 GH233 GI350 GD1473 GR30 GL299 GP590 GU1671 GT502 GF594 GN224 GQ240 GW245 GY592 HT509 HN504 HK852 HU36 IN91 ID62 IQ964 IR98 IE353 IS354 KY1345 CK682 FO298 MP1670 MH692 SB677 TC1649 VG1284 VI1340 IL972 IT39 JM1876 JP81 JO962 KZ7 KE254 KG996 KI686 XK383 KW965 LA856 LS266 LV371 LB961 LR231 LY218 LI423 LT370 LU352 MO853 MK389 MG261 MY60 MW265 MV960 ML223 MT356 MA212 MQ596 MU230 MR222 MX52 FM691 MD373 MC377 MN976 ME382 MS1664 MZ258 MM95 NA264 NR674 NP977 NI505 NE227 NG234 NU683 NO47 NC687 NZ64 OM968 NL31 PK92 PW680 PS970 PA507 PG675 PY595 PF689 PL48 PT351 PR1787 GB44 CF236 CZ420 DO1809 RE262 RW250 RO40 RU7 WS685 AS1684 KN1869 SM378 PM508 VC1784 SH290 LC1758 ST239 SN221 RS381 SC248 SL232 SG65 SX1721 SY963 SO252 LK94 ZA27 SD249 SS211 SE46 CH41 SR597 TH66 TW886 TZ255 TJ992 TL670 TG228 TK690 TO676 TT1868 TN216 TM993 TR90 TV688 UA380 UG256 UY598 UZ998 VU678 VA39 VE58 VN84 WF681 YE967 DJ253 ZM260 ZW263'.split(' ').map(x=>[x.slice(0,2),x.slice(2)]));
@@ -217,4 +221,8 @@ dialog{width:100%;max-height:92dvh}
 #mn[open]{animation:in .3s cubic-bezier(.2,.8,.2,1)}#mn.bye{animation:in .2s reverse forwards}@keyframes in{from{transform:translateX(100%)}}
 .mh{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.mh h2{margin:0}
 #tb,#out{width:100%;text-align:left;margin-bottom:8px}.tr{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}.tr strong{overflow-wrap:anywhere}
-</style></body></html>
+.c>div.bt{display:flex;gap:8px;margin:auto 0 0;padding-top:12px}.bt>button{flex:1}
+.c>div.lk{display:flex;gap:8px;margin:0;padding-top:8px}.c .lk a{flex:1;margin:0;text-align:center}
+#fm>.fa{grid-column:1/-1;display:flex;gap:8px;margin-top:8px}.fa button{flex:1}
+</style><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+</body></html>
